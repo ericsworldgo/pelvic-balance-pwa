@@ -27,7 +27,8 @@
     return {
       dailyDone: {},
       microResets: {},
-      weekly: {}
+      weekly: {},
+      soundEnabled: true
     };
   }
 
@@ -45,8 +46,196 @@
   }
   let activeVideoIndex = {}; // exerciseId -> index
   let loadedVideos = {}; // `${exerciseId}:${index}` -> true
-  let timers = {}; // timerId -> { remaining, initial, intervalId }
+  let timers = {}; // timerId -> { remaining, initial, phase, prepRemaining, intervalId }
   let deferredInstallPrompt = null;
+
+  const PREP_SECONDS = 5;
+  const ZH_NUMS = ['', '一', '二', '三', '四', '五'];
+  let sharedAudioCtx = null;
+  let cachedZhVoice = null;
+
+  function isSoundEnabled() {
+    return state.soundEnabled !== false;
+  }
+
+  function syncSoundBtnUI() {
+    const btn = document.getElementById('sound-toggle-btn');
+    if (!btn) return;
+    const enabled = isSoundEnabled();
+    btn.setAttribute('aria-pressed', String(enabled));
+    btn.classList.toggle('is-muted', !enabled);
+    const icon = btn.querySelector('.sound-icon');
+    const text = btn.querySelector('.sound-text');
+    if (icon) icon.textContent = enabled ? '🔊' : '🔇';
+    if (text) text.textContent = enabled ? '音效開' : '靜音';
+  }
+
+  function getAudioCtx() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function resolveZhVoice() {
+    try {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || !voices.length) return null;
+      cachedZhVoice =
+        voices.find((v) => /^zh[-_]tw/i.test(v.lang)) ||
+        voices.find((v) => /^zh[-_]hant/i.test(v.lang)) ||
+        voices.find((v) => /^zh/i.test(v.lang)) ||
+        null;
+      return cachedZhVoice;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    resolveZhVoice();
+    if (typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', resolveZhVoice);
+    }
+  }
+
+  function cancelSpeech() {
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (e) {
+      // Ignore speech restrictions
+    }
+  }
+
+  function speakZh(text, opts = {}) {
+    if (!isSoundEnabled() || !('speechSynthesis' in window)) return false;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-TW';
+      utter.rate = opts.rate || 1.05;
+      utter.pitch = 1.0;
+      utter.volume = opts.volume ?? 1.0;
+      const voice = cachedZhVoice || resolveZhVoice();
+      if (voice) utter.voice = voice;
+      window.speechSynthesis.speak(utter);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function unlockAudioOnGesture() {
+    if (!isSoundEnabled()) return;
+    getAudioCtx();
+    if ('speechSynthesis' in window) {
+      speakZh('準備', { rate: 1.08 });
+    }
+  }
+
+  function playPrepTap() {
+    if (!isSoundEnabled()) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.063);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    } catch (e) {
+      // Ignore audio restrictions
+    }
+  }
+
+  function playStartCue() {
+    if (!isSoundEnabled()) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      [660, 880].forEach((freq, idx) => {
+        const t = now + idx * 0.09;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.15, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.15);
+      });
+    } catch (e) {
+      // Ignore audio restrictions
+    }
+  }
+
+  function playTickSound(isOddSecond, isSubtle = false) {
+    if (!isSoundEnabled()) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isOddSecond ? 1040 : 820, now);
+      const peak = isSubtle ? 0.045 : 0.14;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(peak, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    } catch (e) {
+      // Ignore audio restrictions
+    }
+  }
+
+  function playFinalBeepFallback() {
+    if (!isSoundEnabled()) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(980, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } catch (e) {
+      // Ignore audio restrictions
+    }
+  }
 
   function saveState() {
     try {
@@ -70,23 +259,25 @@
       if (navigator.vibrate) {
         navigator.vibrate([40, 60, 40]);
       }
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const now = ctx.currentTime;
-      [523.25, 659.25].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.16);
-        gain.gain.setValueAtTime(0.001, now + idx * 0.16);
-        gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.16 + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.16);
-        osc.stop(now + idx * 0.16 + 0.46);
-      });
+      if (!isSoundEnabled()) return;
+      const ctx = getAudioCtx();
+      if (ctx) {
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.46);
+        });
+      }
+      speakZh('完成', { rate: 1.0 });
     } catch (e) {
       // Ignore audio restrictions
     }
@@ -145,13 +336,51 @@
     render();
   }
 
-  function stopAllTimers() {
+  function ensureTimer(timerId, defaultSec) {
+    if (!timers[timerId]) {
+      timers[timerId] = {
+        remaining: defaultSec,
+        initial: defaultSec,
+        phase: 'idle',
+        prepRemaining: 0,
+        intervalId: null
+      };
+    }
+    return timers[timerId];
+  }
+
+  function stopOtherTimers(exceptId) {
     Object.keys(timers).forEach((id) => {
-      if (timers[id] && timers[id].intervalId) {
-        clearInterval(timers[id].intervalId);
-        timers[id].intervalId = null;
+      if (id === exceptId) return;
+      const t = timers[id];
+      if (!t) return;
+      if (t.intervalId) {
+        clearInterval(t.intervalId);
+        t.intervalId = null;
+      }
+      if (t.phase !== 'idle') {
+        t.phase = 'idle';
+        t.prepRemaining = 0;
+        updateTimerDOM(id);
       }
     });
+  }
+
+  function stopAllTimers() {
+    Object.keys(timers).forEach((id) => {
+      const t = timers[id];
+      if (!t) return;
+      if (t.intervalId) {
+        clearInterval(t.intervalId);
+        t.intervalId = null;
+      }
+      if (t.phase !== 'idle') {
+        t.phase = 'idle';
+        t.prepRemaining = 0;
+        updateTimerDOM(id);
+      }
+    });
+    cancelSpeech();
   }
 
   function getTimerPct(t) {
@@ -160,65 +389,151 @@
     return Math.min(100, Math.round((elapsed / t.initial) * 100));
   }
 
+  function getPrepPct(t) {
+    if (!t || t.phase !== 'prep') return 0;
+    return Math.min(100, Math.round(((PREP_SECONDS - t.prepRemaining) / PREP_SECONDS) * 100));
+  }
+
   function updateTimerDOM(timerId) {
     const clock = document.querySelector(`[data-timer-clock="${timerId}"]`);
+    const label = document.querySelector(`[data-timer-label="${timerId}"]`);
     const btn = document.querySelector(`[data-timer-toggle="${timerId}"]`);
     const bar = document.querySelector(`[data-timer-progress="${timerId}"]`);
     const t = timers[timerId];
     if (!clock || !t) return;
+
+    const defaultLabel = (label && label.dataset.defaultLabel) || '動作計時';
+
+    if (t.phase === 'prep') {
+      if (label) {
+        label.textContent = '準備緩衝';
+        label.classList.add('is-prep');
+      }
+      clock.textContent = `準備 ${t.prepRemaining}s`;
+      clock.classList.add('prep');
+      clock.classList.remove('running', 'final-countdown');
+      if (bar) {
+        bar.style.width = `${getPrepPct(t)}%`;
+        bar.classList.add('is-prep');
+      }
+      if (btn) btn.textContent = '暫停';
+      return;
+    }
+
+    if (t.phase === 'running') {
+      if (label) {
+        label.textContent = defaultLabel;
+        label.classList.remove('is-prep');
+      }
+      clock.textContent = formatTime(t.remaining);
+      clock.classList.add('running');
+      clock.classList.remove('prep');
+      clock.classList.toggle('final-countdown', t.remaining >= 1 && t.remaining <= 5);
+      if (bar) {
+        bar.style.width = `${getTimerPct(t)}%`;
+        bar.classList.remove('is-prep');
+      }
+      if (btn) btn.textContent = '暫停';
+      return;
+    }
+
+    if (label) {
+      label.textContent = defaultLabel;
+      label.classList.remove('is-prep');
+    }
     clock.textContent = formatTime(t.remaining);
-    clock.classList.toggle('running', Boolean(t.intervalId));
+    clock.classList.remove('running', 'prep', 'final-countdown');
     if (bar) {
       bar.style.width = `${getTimerPct(t)}%`;
+      bar.classList.remove('is-prep');
     }
     if (btn) {
-      btn.textContent = t.intervalId ? '暫停' : (t.remaining === 0 ? '重來' : '開始計時');
+      btn.textContent = t.remaining === 0 ? '重來' : (t.remaining < t.initial ? '繼續' : '開始計時');
     }
   }
 
   function toggleTimer(timerId, defaultSec) {
-    if (!timers[timerId]) {
-      timers[timerId] = { remaining: defaultSec, initial: defaultSec, intervalId: null };
-    }
-    const t = timers[timerId];
+    const t = ensureTimer(timerId, defaultSec);
     if (t.intervalId) {
       clearInterval(t.intervalId);
       t.intervalId = null;
+      t.phase = 'idle';
+      t.prepRemaining = 0;
+      cancelSpeech();
       updateTimerDOM(timerId);
       return;
     }
+
+    stopOtherTimers(timerId);
     if (t.remaining <= 0) {
       t.remaining = t.initial;
     }
-    t.intervalId = setInterval(() => {
-      t.remaining -= 1;
-      if (t.remaining <= 0) {
-        t.remaining = 0;
-        clearInterval(t.intervalId);
-        t.intervalId = null;
-        playGentleChime();
-        showToast('計時完成！');
-      }
-      updateTimerDOM(timerId);
-    }, 1000);
+
+    t.phase = 'prep';
+    t.prepRemaining = PREP_SECONDS;
+    unlockAudioOnGesture();
+    playPrepTap();
     updateTimerDOM(timerId);
+
+    t.intervalId = setInterval(() => {
+      if (t.phase === 'prep') {
+        t.prepRemaining -= 1;
+        if (t.prepRemaining > 0) {
+          playPrepTap();
+        } else {
+          t.phase = 'running';
+          t.prepRemaining = 0;
+          playStartCue();
+          if (t.remaining >= 1 && t.remaining <= 5) {
+            const spoke = speakZh(ZH_NUMS[t.remaining]);
+            if (!spoke) playFinalBeepFallback();
+          }
+        }
+        updateTimerDOM(timerId);
+        return;
+      }
+
+      if (t.phase === 'running') {
+        t.remaining -= 1;
+        if (t.remaining <= 0) {
+          t.remaining = 0;
+          clearInterval(t.intervalId);
+          t.intervalId = null;
+          t.phase = 'idle';
+          playGentleChime();
+          showToast('計時完成！');
+        } else if (t.remaining <= 5) {
+          playTickSound(t.remaining % 2 === 1, true);
+          const spoke = speakZh(ZH_NUMS[t.remaining]);
+          if (!spoke) playFinalBeepFallback();
+        } else {
+          playTickSound(t.remaining % 2 === 1, false);
+        }
+        updateTimerDOM(timerId);
+      }
+    }, 1000);
   }
 
   function resetTimer(timerId, defaultSec) {
     if (timers[timerId] && timers[timerId].intervalId) {
       clearInterval(timers[timerId].intervalId);
     }
-    timers[timerId] = { remaining: defaultSec, initial: defaultSec, intervalId: null };
+    cancelSpeech();
+    timers[timerId] = {
+      remaining: defaultSec,
+      initial: defaultSec,
+      phase: 'idle',
+      prepRemaining: 0,
+      intervalId: null
+    };
     updateTimerDOM(timerId);
   }
 
   function addTimerSeconds(timerId, defaultSec, delta) {
-    if (!timers[timerId]) {
-      timers[timerId] = { remaining: defaultSec, initial: defaultSec, intervalId: null };
-    }
-    timers[timerId].remaining += delta;
-    if (timers[timerId].remaining > timers[timerId].initial) {
-      timers[timerId].initial = timers[timerId].remaining;
+    const t = ensureTimer(timerId, defaultSec);
+    t.remaining += delta;
+    if (t.remaining > t.initial) {
+      t.initial = t.remaining;
     }
     updateTimerDOM(timerId);
   }
@@ -371,8 +686,16 @@
       const mCount = getTodayMicroCount();
       const mrTimerId = 'micro-reset';
       const mrState = timers[mrTimerId];
+      const mrPhase = mrState ? mrState.phase : 'idle';
       const mrRem = mrState ? mrState.remaining : routine.microReset.timerSeconds;
-      const mrPct = getTimerPct(mrState);
+      const mrIsPrep = mrPhase === 'prep';
+      const mrIsRunning = mrPhase === 'running';
+      const mrIsFinal = mrIsRunning && mrRem >= 1 && mrRem <= 5;
+      const mrPct = mrIsPrep ? getPrepPct(mrState) : getTimerPct(mrState);
+      const mrLabelText = mrIsPrep ? '準備緩衝' : '單側伸展計時';
+      const mrClockText = mrIsPrep ? `準備 ${mrState.prepRemaining}s` : formatTime(mrRem);
+      const mrBtnText = mrIsPrep || mrIsRunning ? '暫停' : (mrRem === 0 ? '重來' : (mrState && mrRem < mrState.initial ? '繼續' : '開始計時'));
+      const mrClockCls = mrIsPrep ? 'prep' : (mrIsRunning ? `running${mrIsFinal ? ' final-countdown' : ''}` : '');
       const mrPseudoEx = { id: 'micro-reset', videos: routine.microReset.videos || [] };
       const mrVideoHtml = mrPseudoEx.videos.length
         ? `<div class="video-section" style="margin-top:12px;">
@@ -424,14 +747,14 @@
                   <ol>${routine.microReset.steps.map((s) => `<li>${escapeHTML(s)}</li>`).join('')}</ol>
                   <div class="timer-bar" style="margin-bottom:0;">
                     <div class="timer-readout">
-                      <span class="timer-label">單側伸展計時</span>
-                      <span class="timer-clock" data-timer-clock="${mrTimerId}">${formatTime(mrRem)}</span>
+                      <span class="timer-label ${mrIsPrep ? 'is-prep' : ''}" data-timer-label="${mrTimerId}" data-default-label="單側伸展計時">${mrLabelText}</span>
+                      <span class="timer-clock ${mrClockCls}" data-timer-clock="${mrTimerId}">${mrClockText}</span>
                     </div>
                     <div class="timer-controls">
-                      <button type="button" class="btn-sm primary" data-timer-toggle="${mrTimerId}" data-timer-default="${routine.microReset.timerSeconds}">開始計時</button>
+                      <button type="button" class="btn-sm primary" data-timer-toggle="${mrTimerId}" data-timer-default="${routine.microReset.timerSeconds}">${mrBtnText}</button>
                       <button type="button" class="btn-sm" data-timer-reset="${mrTimerId}" data-timer-default="${routine.microReset.timerSeconds}">重設</button>
                     </div>
-                    <div class="timer-progress-line" data-timer-progress="${mrTimerId}" style="width:${mrPct}%"></div>
+                    <div class="timer-progress-line ${mrIsPrep ? 'is-prep' : ''}" data-timer-progress="${mrTimerId}" style="width:${mrPct}%"></div>
                   </div>
                   ${mrVideoHtml}
                 </div>`
@@ -448,9 +771,16 @@
         const vIdx = activeVideoIndex[ex.id] || 0;
         const timerId = `ex-${ex.id}`;
         const tState = timers[timerId];
+        const phase = tState ? tState.phase : 'idle';
         const remaining = tState ? tState.remaining : ex.timerSeconds;
-        const isRunning = Boolean(tState && tState.intervalId);
-        const timerPct = getTimerPct(tState);
+        const isPrep = phase === 'prep';
+        const isRunning = phase === 'running';
+        const isFinal = isRunning && remaining >= 1 && remaining <= 5;
+        const timerPct = isPrep ? getPrepPct(tState) : getTimerPct(tState);
+        const timerLabelText = isPrep ? '準備緩衝' : '動作計時';
+        const timerClockText = isPrep ? `準備 ${tState.prepRemaining}s` : formatTime(remaining);
+        const timerBtnText = isPrep || isRunning ? '暫停' : (remaining === 0 ? '重來' : (tState && remaining < tState.initial ? '繼續' : '開始計時'));
+        const timerClockCls = isPrep ? 'prep' : (isRunning ? `running${isFinal ? ' final-countdown' : ''}` : '');
 
         const thumbHtml = ex.image
           ? `<button type="button" class="ex-thumb-btn" data-preview-img="${escapeHTML(ex.image)}" data-preview-title="${escapeHTML(ex.name)}" data-preview-sub="目標：${escapeHTML(ex.target)}" aria-label="放大檢視 ${escapeHTML(ex.name)} 動作示意圖">
@@ -526,17 +856,17 @@
 
               <div class="timer-bar">
                 <div class="timer-readout">
-                  <span class="timer-label">動作計時</span>
-                  <span class="timer-clock ${isRunning ? 'running' : ''}" data-timer-clock="${timerId}">${formatTime(remaining)}</span>
+                  <span class="timer-label ${isPrep ? 'is-prep' : ''}" data-timer-label="${timerId}" data-default-label="動作計時">${timerLabelText}</span>
+                  <span class="timer-clock ${timerClockCls}" data-timer-clock="${timerId}">${timerClockText}</span>
                 </div>
                 <div class="timer-controls">
                   <button type="button" class="btn-sm primary" data-timer-toggle="${timerId}" data-timer-default="${ex.timerSeconds}">
-                    ${isRunning ? '暫停' : '開始計時'}
+                    ${timerBtnText}
                   </button>
                   <button type="button" class="btn-sm" data-timer-add="${timerId}" data-timer-default="${ex.timerSeconds}">+15s</button>
                   <button type="button" class="btn-sm" data-timer-reset="${timerId}" data-timer-default="${ex.timerSeconds}">重設</button>
                 </div>
-                <div class="timer-progress-line" data-timer-progress="${timerId}" style="width:${timerPct}%"></div>
+                <div class="timer-progress-line ${isPrep ? 'is-prep' : ''}" data-timer-progress="${timerId}" style="width:${timerPct}%"></div>
               </div>
 
               <div class="video-section">
@@ -889,6 +1219,19 @@
       return;
     }
 
+    if (e.target.closest('#sound-toggle-btn')) {
+      state.soundEnabled = !isSoundEnabled();
+      if (!isSoundEnabled()) {
+        cancelSpeech();
+      } else {
+        getAudioCtx();
+      }
+      saveState();
+      syncSoundBtnUI();
+      showToast(isSoundEnabled() ? '已開啟計時音效與語音倒數' : '已靜音計時音效');
+      return;
+    }
+
     if (e.target.closest('#install-pwa-btn') && deferredInstallPrompt) {
       deferredInstallPrompt.prompt();
       deferredInstallPrompt.userChoice.then(() => {
@@ -958,6 +1301,7 @@
     });
   }
 
+  syncSoundBtnUI();
   resetExpandedForTab(activeTab);
   render();
 })();

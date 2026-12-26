@@ -143,6 +143,35 @@ button:active:not(:disabled) {
   color: var(--ink-secondary);
 }
 
+.sound-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: var(--transition);
+}
+
+.sound-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sound-btn.is-muted {
+  opacity: 0.72;
+  color: var(--ink-muted);
+  background: var(--surface-subtle);
+}
+
 .install-btn {
   border: 1px solid var(--border-strong);
   background: var(--surface);
@@ -693,7 +722,11 @@ body[data-theme="bedtime"] .complete-btn.is-done {
   height: 3px;
   background: var(--accent);
   width: 0%;
-  transition: width 350ms linear;
+  transition: width 350ms linear, background-color 200ms ease;
+}
+
+.timer-progress-line.is-prep {
+  background: var(--warm-highlight);
 }
 
 .timer-readout {
@@ -707,6 +740,11 @@ body[data-theme="bedtime"] .complete-btn.is-done {
   color: var(--ink-secondary);
 }
 
+.timer-label.is-prep {
+  color: var(--care-ink);
+  font-weight: 700;
+}
+
 .timer-clock {
   font-family: var(--font-mono);
   font-size: 1.25rem;
@@ -717,6 +755,23 @@ body[data-theme="bedtime"] .complete-btn.is-done {
 
 .timer-clock.running {
   color: var(--accent);
+}
+
+.timer-clock.prep {
+  color: #C26B3E;
+}
+
+.timer-clock.final-countdown {
+  color: #C94A38;
+  font-weight: 700;
+}
+
+body[data-theme="bedtime"] .timer-clock.prep {
+  color: #E8B27A;
+}
+
+body[data-theme="bedtime"] .timer-clock.final-countdown {
+  color: #F08A78;
 }
 
 .timer-controls {
@@ -1474,6 +1529,11 @@ body[data-theme="bedtime"] #lightbox-img {
 
   .brand-row {
     margin-bottom: 0;
+  }
+
+  .sound-btn {
+    padding: 6px 10px;
+    font-size: 0.78rem;
   }
 
   .tab-nav {
