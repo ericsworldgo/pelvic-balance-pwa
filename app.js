@@ -34,6 +34,7 @@
   let state = loadState();
   let activeTab = 'daytime';
   let microDetailsOpen = false;
+  let collapsedCards = {}; // exerciseId -> boolean
   let activeVideoIndex = {}; // exerciseId -> index
   let loadedVideos = {}; // `${exerciseId}:${index}` -> true
   let timers = {}; // timerId -> { remaining, initial, intervalId }
@@ -58,6 +59,9 @@
 
   function playGentleChime() {
     try {
+      if (navigator.vibrate) {
+        navigator.vibrate([40, 60, 40]);
+      }
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
@@ -142,13 +146,23 @@
     });
   }
 
+  function getTimerPct(t) {
+    if (!t || !t.initial) return 0;
+    const elapsed = Math.max(0, t.initial - t.remaining);
+    return Math.min(100, Math.round((elapsed / t.initial) * 100));
+  }
+
   function updateTimerDOM(timerId) {
     const clock = document.querySelector(`[data-timer-clock="${timerId}"]`);
     const btn = document.querySelector(`[data-timer-toggle="${timerId}"]`);
+    const bar = document.querySelector(`[data-timer-progress="${timerId}"]`);
     const t = timers[timerId];
     if (!clock || !t) return;
     clock.textContent = formatTime(t.remaining);
     clock.classList.toggle('running', Boolean(t.intervalId));
+    if (bar) {
+      bar.style.width = `${getTimerPct(t)}%`;
+    }
     if (btn) {
       btn.textContent = t.intervalId ? '暫停' : (t.remaining === 0 ? '重來' : '開始計時');
     }
@@ -195,6 +209,9 @@
       timers[timerId] = { remaining: defaultSec, initial: defaultSec, intervalId: null };
     }
     timers[timerId].remaining += delta;
+    if (timers[timerId].remaining > timers[timerId].initial) {
+      timers[timerId].initial = timers[timerId].remaining;
+    }
     updateTimerDOM(timerId);
   }
 
@@ -204,6 +221,12 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function getPainSeverityClass(val) {
+    if (val <= 3) return 'sev-low';
+    if (val <= 6) return 'sev-mid';
+    return 'sev-high';
   }
 
   function renderVideoStage(ex, vIdx) {
@@ -274,7 +297,6 @@
       `;
     }
 
-    // Fallback for custom direct MP4 or external platform URLs
     const safeUrl = escapeHTML(video.url || '#');
     const isDirectVideo = /\.(mp4|webm|mov)(\?|$)/i.test(video.url || '');
     return `
@@ -306,11 +328,38 @@
     const doneCount = routine.exercises.filter((ex) => doneList.includes(ex.id)).length;
     const pct = total ? Math.round((doneCount / total) * 100) : 0;
 
+    const sleepPillsHtml =
+      routineId === 'bedtime'
+        ? `<div class="sleep-pills-row" aria-label="護腰睡姿建議">
+            <span class="sleep-pill">仰睡 · 膝下墊枕</span>
+            <span class="sleep-pill">側睡 · 雙膝夾枕</span>
+            <span class="sleep-pill">避免趴睡壓迫腰椎</span>
+          </div>`
+        : '';
+
+    const jumpStripHtml = `
+      <nav class="jump-strip" aria-label="動作快速跳轉">
+        ${routine.exercises
+          .map((ex) => {
+            const isDone = doneList.includes(ex.id);
+            const shortName = ex.name.replace(/（.*?）/g, '').split('／')[0];
+            return `
+              <button type="button" class="jump-chip ${isDone ? 'is-done' : ''}" data-jump-to="card-${escapeHTML(ex.id)}">
+                <span class="jump-num">${isDone ? '✓' : `#${ex.order}`}</span>
+                <span>${escapeHTML(shortName)}</span>
+              </button>`;
+          })
+          .join('')}
+      </nav>
+    `;
+
     let microHtml = '';
     if (routine.microReset) {
       const mCount = getTodayMicroCount();
       const mrTimerId = 'micro-reset';
-      const mrRem = timers[mrTimerId] ? timers[mrTimerId].remaining : routine.microReset.timerSeconds;
+      const mrState = timers[mrTimerId];
+      const mrRem = mrState ? mrState.remaining : routine.microReset.timerSeconds;
+      const mrPct = getTimerPct(mrState);
       const mrPseudoEx = { id: 'micro-reset', videos: routine.microReset.videos || [] };
       const mrVideoHtml = mrPseudoEx.videos.length
         ? `<div class="video-section" style="margin-top:12px;">
@@ -355,6 +404,7 @@
                       <button type="button" class="btn-sm primary" data-timer-toggle="${mrTimerId}" data-timer-default="${routine.microReset.timerSeconds}">開始計時</button>
                       <button type="button" class="btn-sm" data-timer-reset="${mrTimerId}" data-timer-default="${routine.microReset.timerSeconds}">重設</button>
                     </div>
+                    <div class="timer-progress-line" data-timer-progress="${mrTimerId}" style="width:${mrPct}%"></div>
                   </div>
                   ${mrVideoHtml}
                 </div>`
@@ -367,11 +417,13 @@
     const exercisesHtml = routine.exercises
       .map((ex) => {
         const isDone = doneList.includes(ex.id);
+        const isCollapsed = Boolean(collapsedCards[ex.id]);
         const vIdx = activeVideoIndex[ex.id] || 0;
         const timerId = `ex-${ex.id}`;
         const tState = timers[timerId];
         const remaining = tState ? tState.remaining : ex.timerSeconds;
         const isRunning = Boolean(tState && tState.intervalId);
+        const timerPct = getTimerPct(tState);
 
         const videoTabsHtml =
           ex.videos.length > 1
@@ -380,7 +432,7 @@
                   .map(
                     (v, i) => `
                     <button type="button" class="video-tab-btn ${i === vIdx ? 'active' : ''}" data-switch-video="${escapeHTML(ex.id)}" data-video-idx="${i}">
-                      ${v.tag === '自訂影片' ? '★ ' : ''}影片 ${i + 1}
+                      ${v.instagramId ? '★ IG ' : '▶ YT '}${i + 1}
                     </button>`
                   )
                   .join('')}
@@ -388,7 +440,7 @@
             : '';
 
         return `
-          <article class="exercise-card ${isDone ? 'completed' : ''}" id="card-${escapeHTML(ex.id)}">
+          <article class="exercise-card ${isDone ? 'completed' : ''} ${isCollapsed ? 'is-collapsed' : ''}" id="card-${escapeHTML(ex.id)}">
             <div class="ex-header">
               <div class="ex-title-group">
                 <div class="ex-num">${ex.order}</div>
@@ -402,39 +454,47 @@
                   </div>
                 </div>
               </div>
-              <button type="button" class="complete-btn ${isDone ? 'is-done' : ''}" data-toggle-done="${escapeHTML(ex.id)}" data-routine="${escapeHTML(routineId)}">
-                <span>${isDone ? '✓ 已完成' : '標記完成'}</span>
-              </button>
-            </div>
-
-            <div class="back-care-box">
-              <strong>護腰提醒：</strong>${escapeHTML(ex.backCareNote)}
-            </div>
-
-            <ol class="ex-steps">
-              ${ex.steps.map((step) => `<li>${escapeHTML(step)}</li>`).join('')}
-            </ol>
-
-            <div class="timer-bar">
-              <div class="timer-readout">
-                <span class="timer-label">動作計時</span>
-                <span class="timer-clock ${isRunning ? 'running' : ''}" data-timer-clock="${timerId}">${formatTime(remaining)}</span>
-              </div>
-              <div class="timer-controls">
-                <button type="button" class="btn-sm primary" data-timer-toggle="${timerId}" data-timer-default="${ex.timerSeconds}">
-                  ${isRunning ? '暫停' : '開始計時'}
+              <div class="ex-header-actions">
+                <button type="button" class="complete-btn ${isDone ? 'is-done' : ''}" data-toggle-done="${escapeHTML(ex.id)}" data-routine="${escapeHTML(routineId)}">
+                  <span>${isDone ? '✓ 已完成' : '標記完成'}</span>
                 </button>
-                <button type="button" class="btn-sm" data-timer-add="${timerId}" data-timer-default="${ex.timerSeconds}">+15s</button>
-                <button type="button" class="btn-sm" data-timer-reset="${timerId}" data-timer-default="${ex.timerSeconds}">重設</button>
+                <button type="button" class="collapse-icon-btn" data-toggle-collapse="${escapeHTML(ex.id)}" aria-label="${isCollapsed ? '展開動作詳情' : '收合動作詳情'}" title="${isCollapsed ? '展開詳情' : '收合卡片'}">
+                  ${isCollapsed ? '▼' : '▲'}
+                </button>
               </div>
             </div>
 
-            <div class="video-section">
-              <div class="video-header-row">
-                <span class="video-section-label">動作教學影片（共 ${ex.videos.length} 支）</span>
-                ${videoTabsHtml}
+            <div class="ex-body">
+              <div class="back-care-box">
+                <strong>護腰提醒：</strong>${escapeHTML(ex.backCareNote)}
               </div>
-              ${renderVideoStage(ex, vIdx)}
+
+              <ol class="ex-steps">
+                ${ex.steps.map((step) => `<li>${escapeHTML(step)}</li>`).join('')}
+              </ol>
+
+              <div class="timer-bar">
+                <div class="timer-readout">
+                  <span class="timer-label">動作計時</span>
+                  <span class="timer-clock ${isRunning ? 'running' : ''}" data-timer-clock="${timerId}">${formatTime(remaining)}</span>
+                </div>
+                <div class="timer-controls">
+                  <button type="button" class="btn-sm primary" data-timer-toggle="${timerId}" data-timer-default="${ex.timerSeconds}">
+                    ${isRunning ? '暫停' : '開始計時'}
+                  </button>
+                  <button type="button" class="btn-sm" data-timer-add="${timerId}" data-timer-default="${ex.timerSeconds}">+15s</button>
+                  <button type="button" class="btn-sm" data-timer-reset="${timerId}" data-timer-default="${ex.timerSeconds}">重設</button>
+                </div>
+                <div class="timer-progress-line" data-timer-progress="${timerId}" style="width:${timerPct}%"></div>
+              </div>
+
+              <div class="video-section">
+                <div class="video-header-row">
+                  <span class="video-section-label">動作教學影片（共 ${ex.videos.length} 支）</span>
+                  ${videoTabsHtml}
+                </div>
+                ${renderVideoStage(ex, vIdx)}
+              </div>
             </div>
           </article>
         `;
@@ -458,7 +518,9 @@
           <div class="progress-fill" style="width:${pct}%"></div>
         </div>
         <p class="surface-tip">${escapeHTML(routine.surfaceTip)}</p>
+        ${sleepPillsHtml}
       </section>
+      ${jumpStripHtml}
       ${microHtml}
       <section class="exercise-list" aria-label="動作列表">
         ${exercisesHtml}
@@ -473,9 +535,9 @@
     });
 
     const w = 600;
-    const h = 76;
+    const h = 80;
     const padX = 28;
-    const padY = 14;
+    const padY = 16;
     const stepX = (w - padX * 2) / 6;
 
     const points = [];
@@ -489,8 +551,8 @@
         const y = padY + ((10 - val) / 10) * (h - padY * 2 - 12);
         points.push(`${x},${y}`);
         return `
-          <circle cx="${x}" cy="${y}" r="4.5" fill="var(--accent)" />
-          <text x="${x}" y="${y - 8}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">${val}</text>
+          <circle cx="${x}" cy="${y}" r="4.8" fill="var(--accent)" />
+          <text x="${x}" y="${y - 9}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${val}</text>
           <text x="${x}" y="${h - 2}" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">${label}</text>
         `;
       })
@@ -498,12 +560,12 @@
 
     const line =
       points.length > 1
-        ? `<polyline fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${points.join(' ')}" />`
+        ? `<polyline fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${points.join(' ')}" />`
         : '';
 
     return `
       <svg class="trend-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="本週下背痠痛趨勢圖">
-        <line x1="${padX}" y1="${h - 16}" x2="${w - padX}" y2="${h - 16}" stroke="var(--border-strong)" stroke-dasharray="3 3" />
+        <line x1="${padX}" y1="${h - 18}" x2="${w - padX}" y2="${h - 18}" stroke="var(--border-strong)" stroke-dasharray="3 3" />
         ${line}
         ${circles}
       </svg>
@@ -521,8 +583,9 @@
       .map((d) => {
         const rec = state.weekly[d.dayKey] || {};
         const isToday = d.dayKey === todayKey;
-        const painVal = typeof rec.pain === 'number' ? rec.pain : 3;
         const painSet = typeof rec.pain === 'number';
+        const painVal = painSet ? rec.pain : 0;
+        const sevClass = painSet ? getPainSeverityClass(painVal) : '';
 
         const checks = [
           { field: 'microReset', label: '久坐 2 分鐘微重設 ×3' },
@@ -559,9 +622,9 @@
             </div>
 
             <div class="pain-slider-row">
-              <span>下背痠痛分數</span>
-              <input type="range" min="0" max="10" step="1" value="${painVal}" data-week-pain="${d.dayKey}" aria-label="${d.label}下背痠痛分數" />
-              <span class="pain-score-val">${painSet ? `${painVal} / 10` : '未紀錄'}</span>
+              <span>下背痠痛</span>
+              <input type="range" min="0" max="10" step="1" value="${painVal}" data-week-pain="${d.dayKey}" data-unset="${String(!painSet)}" aria-label="${d.label}下背痠痛分數" />
+              <span class="pain-score-val ${sevClass}" data-pain-badge="${d.dayKey}">${painSet ? `${painVal} / 10` : '未紀錄'}</span>
             </div>
           </article>
         `;
@@ -580,9 +643,9 @@
         <div class="trend-box">
           <div class="trend-caption">
             <span>下背痠痛分數趨勢（0 無感 → 10 極度痠痛）</span>
-            <span>滑動下方評分條即可更新</span>
+            <span>滑動下方評分條即時更新</span>
           </div>
-          ${renderSorenessTrendSVG()}
+          <div id="weekly-trend-container">${renderSorenessTrendSVG()}</div>
         </div>
       </section>
       <section class="week-day-list" aria-label="每週七天打卡列表">
@@ -596,7 +659,7 @@
     document.body.setAttribute('data-theme', theme);
     const meta = document.getElementById('theme-color-meta');
     if (meta) {
-      meta.setAttribute('content', theme === 'bedtime' ? '#13181E' : '#3A6B5C');
+      meta.setAttribute('content', theme === 'bedtime' ? '#12171D' : '#366657');
     }
   }
 
@@ -626,6 +689,31 @@
       activeTab = tabBtn.dataset.tab;
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const jumpBtn = e.target.closest('[data-jump-to]');
+    if (jumpBtn) {
+      const target = document.getElementById(jumpBtn.dataset.jumpTo);
+      if (target) {
+        const exId = jumpBtn.dataset.jumpTo.replace(/^card-/, '');
+        if (collapsedCards[exId]) {
+          collapsedCards[exId] = false;
+          render();
+          const refreshed = document.getElementById(jumpBtn.dataset.jumpTo);
+          if (refreshed) refreshed.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+      return;
+    }
+
+    const collapseBtn = e.target.closest('[data-toggle-collapse]');
+    if (collapseBtn) {
+      const exId = collapseBtn.dataset.toggleCollapse;
+      collapsedCards[exId] = !collapsedCards[exId];
+      render();
       return;
     }
 
@@ -711,14 +799,26 @@
     }
   });
 
+  // In-place smooth update on soreness slider drag (no DOM rebuild while dragging!)
   document.addEventListener('input', (e) => {
     const slider = e.target.closest('[data-week-pain]');
     if (slider) {
       const day = slider.dataset.weekPain;
+      const val = Number(slider.value);
       if (!state.weekly[day]) state.weekly[day] = {};
-      state.weekly[day].pain = Number(slider.value);
+      state.weekly[day].pain = val;
+      slider.setAttribute('data-unset', 'false');
       saveState();
-      render();
+
+      const badge = document.querySelector(`[data-pain-badge="${day}"]`);
+      if (badge) {
+        badge.textContent = `${val} / 10`;
+        badge.className = `pain-score-val ${getPainSeverityClass(val)}`;
+      }
+      const trendBox = document.getElementById('weekly-trend-container');
+      if (trendBox) {
+        trendBox.innerHTML = renderSorenessTrendSVG();
+      }
     }
   });
 

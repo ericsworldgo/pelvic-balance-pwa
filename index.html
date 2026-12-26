@@ -41,23 +41,23 @@
           <span>安裝 App</span>
         </button>
       </div>
-
-      <!-- Segmented Navigation -->
-      <nav class="tab-nav" role="tablist" aria-label="課表與打卡切換">
-        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="daytime" id="tab-daytime">
-          <span class="tab-icon" aria-hidden="true">☀️</span>
-          <span>日間護腰</span>
-        </button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="bedtime" id="tab-bedtime">
-          <span class="tab-icon" aria-hidden="true">🌙</span>
-          <span>睡前床上</span>
-        </button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="weekly" id="tab-weekly">
-          <span class="tab-icon" aria-hidden="true">📅</span>
-          <span>每週打卡</span>
-        </button>
-      </nav>
     </header>
+
+    <!-- Segmented Navigation (Sticky top on desktop, fixed bottom bar on mobile) -->
+    <nav class="tab-nav" role="tablist" aria-label="課表與打卡切換">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="daytime" id="tab-daytime">
+        <span class="tab-icon" aria-hidden="true">☀️</span>
+        <span>日間護腰</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="bedtime" id="tab-bedtime">
+        <span class="tab-icon" aria-hidden="true">🌙</span>
+        <span>睡前床上</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="weekly" id="tab-weekly">
+        <span class="tab-icon" aria-hidden="true">📅</span>
+        <span>每週打卡</span>
+      </button>
+    </nav>
 
     <!-- Main Dynamic View -->
     <main id="app-main" class="app-main" aria-live="polite"></main>
