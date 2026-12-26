@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>骨盆平衡日誌｜日間護腰與睡前床上運動課表</title>
   <meta name="description" content="專為骨盆前傾與久坐下背痠痛設計的每日日間護腰與睡前床上運動 PWA，內建教學影片、動作計時器與每週打卡追蹤。" />
-  <meta name="theme-color" content="#3A6B5C" id="theme-color-meta" />
+  <meta name="theme-color" content="#366657" id="theme-color-meta" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="骨盆平衡" />
 
   <link rel="manifest" href="./manifest.json" />
@@ -37,6 +37,10 @@
           <h1>骨盆平衡日誌</h1>
           <p id="today-date-label">載入日期中…</p>
         </div>
+        <button type="button" id="theme-toggle-btn" class="theme-btn" aria-pressed="false" aria-label="切換日間或睡前深色主題">
+          <span class="theme-icon" aria-hidden="true">☀️</span>
+          <span class="theme-text">日間</span>
+        </button>
         <button type="button" id="sound-toggle-btn" class="sound-btn" aria-pressed="true" aria-label="切換計時器音效">
           <span class="sound-icon" aria-hidden="true">🔊</span>
           <span class="sound-text">音效開</span>
@@ -63,8 +67,65 @@
       </button>
     </nav>
 
-    <!-- Main Dynamic View -->
-    <main id="app-main" class="app-main" aria-live="polite"></main>
+    <!-- Main Dynamic View (UI-4: removed aria-live to prevent full-page screen reader chatter) -->
+    <main id="app-main" class="app-main"></main>
+
+    <!-- Sticky Floating Mini Timer Bar (UI-2) -->
+    <div id="mini-timer-bar" class="mini-timer-bar hidden" role="region" aria-label="執行中計時器">
+      <div class="mini-timer-main">
+        <button type="button" class="mini-timer-info" id="mini-timer-expand-btn" aria-label="展開大字專注計時面板">
+          <span class="mini-timer-name" id="mini-timer-name">動作計時</span>
+          <span class="mini-timer-phase" id="mini-timer-phase">準備中</span>
+        </button>
+        <span class="mini-timer-clock" id="mini-timer-clock">00:30</span>
+        <div class="mini-timer-actions">
+          <button type="button" class="mini-timer-btn primary" id="mini-timer-toggle-btn" aria-label="暫停或繼續計時">暫停</button>
+          <button type="button" class="mini-timer-btn" id="mini-timer-close-btn" aria-label="停止並關閉迷你計時條">✕</button>
+        </div>
+      </div>
+      <div class="mini-timer-progress">
+        <div class="mini-timer-progress-fill" id="mini-timer-progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Hands-Free Fullscreen Focus Timer Modal (UI-2) -->
+    <div id="focus-timer-modal" class="focus-modal hidden" role="dialog" aria-modal="true" aria-labelledby="focus-title">
+      <div class="focus-backdrop" data-close-focus></div>
+      <div class="focus-dialog">
+        <div class="focus-header">
+          <div>
+            <h3 id="focus-title" class="focus-title">動作計時</h3>
+            <p id="focus-subtitle" class="focus-subtitle"></p>
+          </div>
+          <button type="button" class="focus-close-btn" data-close-focus aria-label="關閉專注計時面板">✕</button>
+        </div>
+
+        <div class="focus-ring-wrap">
+          <svg class="focus-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+            <circle class="focus-ring-bg" cx="110" cy="110" r="96"></circle>
+            <circle class="focus-ring-progress" id="focus-ring-progress" cx="110" cy="110" r="96"></circle>
+          </svg>
+          <div class="focus-ring-readout">
+            <span class="focus-phase" id="focus-phase">準備緩衝</span>
+            <span class="focus-time" id="focus-time">00:30</span>
+          </div>
+        </div>
+
+        <div class="focus-figure-wrap hidden" id="focus-figure-wrap"></div>
+        <p class="focus-cue" id="focus-cue"></p>
+
+        <div class="focus-controls">
+          <button type="button" class="btn-sm primary" id="focus-toggle-btn">暫停</button>
+          <button type="button" class="btn-sm" id="focus-add-btn">+15s</button>
+          <button type="button" class="btn-sm" id="focus-reset-btn">重設</button>
+        </div>
+
+        <div class="focus-actions" id="focus-actions">
+          <button type="button" class="focus-action-btn" id="focus-repeat-btn">再計一組</button>
+          <button type="button" class="focus-action-btn primary" id="focus-next-btn">標記完成並下一動作</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Illustration Lightbox Modal -->
     <div id="lightbox-modal" class="lightbox-modal hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
@@ -79,8 +140,9 @@
         </div>
         <div class="lightbox-img-wrap">
           <img id="lightbox-img" src="" alt="" />
+          <div id="lightbox-svg-wrap" class="hidden" style="display:flex;align-items:center;justify-content:center;padding:36px 24px;aspect-ratio:4/3;color:var(--accent);background:linear-gradient(155deg, var(--accent-soft), var(--surface-subtle));"></div>
         </div>
-        <div class="muscle-legend">
+        <div class="muscle-legend" id="lightbox-legend">
           <span class="legend-item"><span class="legend-dot stretch"></span>珊瑚橘：伸展放鬆肌群</span>
           <span class="legend-item"><span class="legend-dot active"></span>鼠尾草綠：發力穩定肌群</span>
         </div>
