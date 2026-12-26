@@ -14,6 +14,7 @@ window.PELVIC_DATA = {
         title: '久坐 2 分鐘微重設（辦公室即可做）',
         subtitle: '每坐 45–50 分鐘起身一次，每日建議完成 3 次',
         timerSeconds: 30,
+        image: './images/micro-reset.webp',
         steps: [
           '靠牆重心後移歸位：雙腳微彎背靠牆面、雙手向前平舉，將身體重心溫和往後放（不要硬捲骨盆），感受下背與核心自然貼近牆面停留 20–30 秒。',
           '椅邊站姿髖屈肌伸展：一手扶椅背，單腳往後跨一小步，夾緊後側臀部並微捲尾骨，每側 25–30 秒。',
@@ -34,6 +35,7 @@ window.PELVIC_DATA = {
         {
           id: 'hip-flexor-stretch',
           order: 1,
+          image: './images/hip-flexor-stretch.webp',
           category: '放鬆伸展',
           name: '高跪姿／低弓箭步髖屈肌伸展',
           enName: 'Half-Kneeling & Low Lunge Hip Flexor Stretch',
@@ -72,6 +74,7 @@ window.PELVIC_DATA = {
         {
           id: 'seated-hip-mobility',
           order: 2,
+          image: './images/seated-hip-mobility.webp',
           category: '髖關節活動度',
           name: '坐姿髖內旋與主動屈髖控制',
           enName: 'Seated Hip Internal Rotation & Active Hip Flexion',
@@ -114,6 +117,7 @@ window.PELVIC_DATA = {
         {
           id: 'dead-bug',
           order: 3,
+          image: './images/dead-bug.webp',
           category: '核心抗伸展',
           name: '死蟲式',
           enName: 'Dead Bug',
@@ -144,6 +148,7 @@ window.PELVIC_DATA = {
         {
           id: 'bird-dog',
           order: 4,
+          image: './images/bird-dog.webp',
           category: '核心＋臀肌整合',
           name: '鳥狗式',
           enName: 'Bird-Dog',
@@ -174,6 +179,7 @@ window.PELVIC_DATA = {
         {
           id: 'rkc-plank',
           order: 5,
+          image: './images/rkc-plank.webp',
           category: '骨盆後傾強化',
           name: '捲尾骨平板支撐',
           enName: 'Posterior Tilt / RKC Plank',
@@ -204,6 +210,7 @@ window.PELVIC_DATA = {
         {
           id: 'childs-pose',
           order: 6,
+          image: './images/childs-pose.webp',
           category: '收操／下背舒緩',
           name: '嬰兒式下背放鬆',
           enName: "Child's Pose",
@@ -245,6 +252,7 @@ window.PELVIC_DATA = {
         {
           id: 'pelvic-tilt',
           order: 1,
+          image: './images/pelvic-tilt.webp',
           category: '骨盆覺察',
           name: '仰臥骨盆時鐘／微後傾',
           enName: 'Supine Posterior Pelvic Tilt',
@@ -283,6 +291,7 @@ window.PELVIC_DATA = {
         {
           id: 'knee-to-chest',
           order: 2,
+          image: './images/knee-to-chest.webp',
           category: '下背減壓',
           name: '雙膝抱胸伸展（可銜接仰躺蝴蝶式）',
           enName: 'Double Knee-to-Chest & Reclined Butterfly',

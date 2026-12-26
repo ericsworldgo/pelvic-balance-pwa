@@ -399,6 +399,20 @@
           ${
             microDetailsOpen
               ? `<div class="micro-reset-details">
+                  ${
+                    routine.microReset.image
+                      ? `<figure class="ex-figure-card">
+                          <button type="button" class="ex-figure-btn" data-preview-img="${escapeHTML(routine.microReset.image)}" data-preview-title="靠牆站姿重心後移歸位" data-preview-sub="久坐 2 分鐘微重設 · 站姿歸位示範" aria-label="放大檢視靠牆站姿重心後移歸位示意圖">
+                            <img src="${escapeHTML(routine.microReset.image)}" alt="靠牆站姿重心後移歸位示意圖" loading="lazy" />
+                            <span class="figure-zoom-hint">⤢ 點擊放大</span>
+                          </button>
+                          <figcaption class="muscle-legend">
+                            <span class="legend-item"><span class="legend-dot stretch"></span>珊瑚橘：伸展放鬆肌群</span>
+                            <span class="legend-item"><span class="legend-dot active"></span>鼠尾草綠：發力穩定肌群</span>
+                          </figcaption>
+                        </figure>`
+                      : ''
+                  }
                   <ol>${routine.microReset.steps.map((s) => `<li>${escapeHTML(s)}</li>`).join('')}</ol>
                   <div class="timer-bar" style="margin-bottom:0;">
                     <div class="timer-readout">
@@ -430,6 +444,26 @@
         const isRunning = Boolean(tState && tState.intervalId);
         const timerPct = getTimerPct(tState);
 
+        const thumbHtml = ex.image
+          ? `<button type="button" class="ex-thumb-btn" data-preview-img="${escapeHTML(ex.image)}" data-preview-title="${escapeHTML(ex.name)}" data-preview-sub="目標：${escapeHTML(ex.target)}" aria-label="放大檢視 ${escapeHTML(ex.name)} 動作示意圖">
+              <img src="${escapeHTML(ex.image)}" alt="${escapeHTML(ex.name)} 動作示意圖" loading="lazy" />
+              <span class="thumb-zoom-badge" aria-hidden="true">⤢</span>
+            </button>`
+          : '';
+
+        const figureHtml = ex.image
+          ? `<figure class="ex-figure-card">
+              <button type="button" class="ex-figure-btn" data-preview-img="${escapeHTML(ex.image)}" data-preview-title="${escapeHTML(ex.name)}" data-preview-sub="目標：${escapeHTML(ex.target)}" aria-label="放大檢視 ${escapeHTML(ex.name)} 動作示意圖">
+                <img src="${escapeHTML(ex.image)}" alt="${escapeHTML(ex.name)} 動作示意圖" loading="lazy" />
+                <span class="figure-zoom-hint">⤢ 點擊放大</span>
+              </button>
+              <figcaption class="muscle-legend">
+                <span class="legend-item"><span class="legend-dot stretch"></span>珊瑚橘：伸展放鬆肌群</span>
+                <span class="legend-item"><span class="legend-dot active"></span>鼠尾草綠：發力穩定肌群</span>
+              </figcaption>
+            </figure>`
+          : '';
+
         const videoTabsHtml =
           ex.videos.length > 1
             ? `<div class="video-tabs">
@@ -447,17 +481,20 @@
         return `
           <article class="exercise-card ${isDone ? 'completed' : ''} ${isCollapsed ? 'is-collapsed' : ''}" id="card-${escapeHTML(ex.id)}">
             <div class="ex-header">
-              <div class="ex-title-group" data-toggle-collapse="${escapeHTML(ex.id)}">
-                <div class="ex-num">${ex.order}</div>
-                <div class="ex-names">
-                  <h3>${escapeHTML(ex.name)}</h3>
-                  <div class="ex-en">${escapeHTML(ex.enName)}</div>
-                  <div class="ex-meta">
-                    <span class="meta-chip dosage">${escapeHTML(ex.dosage)}</span>
-                    <span class="meta-chip">${escapeHTML(ex.category)}</span>
-                    <span class="meta-chip">目標：${escapeHTML(ex.target)}</span>
+              <div class="ex-title-row">
+                <div class="ex-title-group" data-toggle-collapse="${escapeHTML(ex.id)}">
+                  <div class="ex-num">${ex.order}</div>
+                  <div class="ex-names">
+                    <h3>${escapeHTML(ex.name)}</h3>
+                    <div class="ex-en">${escapeHTML(ex.enName)}</div>
+                    <div class="ex-meta">
+                      <span class="meta-chip dosage">${escapeHTML(ex.dosage)}</span>
+                      <span class="meta-chip">${escapeHTML(ex.category)}</span>
+                      <span class="meta-chip">目標：${escapeHTML(ex.target)}</span>
+                    </div>
                   </div>
                 </div>
+                ${thumbHtml}
               </div>
               <div class="ex-header-actions">
                 <button type="button" class="complete-btn ${isDone ? 'is-done' : ''}" data-toggle-done="${escapeHTML(ex.id)}" data-routine="${escapeHTML(routineId)}">
@@ -470,6 +507,7 @@
             </div>
 
             <div class="ex-body">
+              ${figureHtml}
               <div class="back-care-box">
                 <strong>護腰提醒：</strong>${escapeHTML(ex.backCareNote)}
               </div>
@@ -686,8 +724,50 @@
     }
   }
 
+  function openLightbox(src, title, sub) {
+    const modal = document.getElementById('lightbox-modal');
+    const img = document.getElementById('lightbox-img');
+    const titleEl = document.getElementById('lightbox-title');
+    const subEl = document.getElementById('lightbox-sub');
+    if (!modal || !img || !titleEl || !subEl) return;
+    img.src = src;
+    img.alt = `${title} 動作示意圖`;
+    titleEl.textContent = title;
+    subEl.textContent = sub || '';
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    const modal = document.getElementById('lightbox-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeLightbox();
+    }
+  });
+
   // Event Delegation
   document.addEventListener('click', (e) => {
+    const previewBtn = e.target.closest('[data-preview-img]');
+    if (previewBtn) {
+      openLightbox(
+        previewBtn.dataset.previewImg,
+        previewBtn.dataset.previewTitle || '',
+        previewBtn.dataset.previewSub || ''
+      );
+      return;
+    }
+
+    if (e.target.closest('[data-close-lightbox]')) {
+      closeLightbox();
+      return;
+    }
+
     const tabBtn = e.target.closest('.tab-btn');
     if (tabBtn) {
       stopAllTimers();

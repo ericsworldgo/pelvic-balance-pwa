@@ -62,6 +62,27 @@
     <!-- Main Dynamic View -->
     <main id="app-main" class="app-main" aria-live="polite"></main>
 
+    <!-- Illustration Lightbox Modal -->
+    <div id="lightbox-modal" class="lightbox-modal hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+      <div class="lightbox-backdrop" data-close-lightbox></div>
+      <div class="lightbox-dialog">
+        <div class="lightbox-head">
+          <div>
+            <h3 id="lightbox-title"></h3>
+            <p id="lightbox-sub"></p>
+          </div>
+          <button type="button" class="lightbox-close-btn" data-close-lightbox aria-label="關閉大圖">✕</button>
+        </div>
+        <div class="lightbox-img-wrap">
+          <img id="lightbox-img" src="" alt="" />
+        </div>
+        <div class="muscle-legend">
+          <span class="legend-item"><span class="legend-dot stretch"></span>珊瑚橘：伸展放鬆肌群</span>
+          <span class="legend-item"><span class="legend-dot active"></span>鼠尾草綠：發力穩定肌群</span>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast Notification -->
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

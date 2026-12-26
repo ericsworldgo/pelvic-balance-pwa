@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pelvic-balance-pwa-v5';
+const CACHE_NAME = 'pelvic-balance-pwa-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,7 +8,16 @@ const APP_SHELL = [
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './images/micro-reset.webp',
+  './images/hip-flexor-stretch.webp',
+  './images/seated-hip-mobility.webp',
+  './images/dead-bug.webp',
+  './images/bird-dog.webp',
+  './images/rkc-plank.webp',
+  './images/childs-pose.webp',
+  './images/pelvic-tilt.webp',
+  './images/knee-to-chest.webp'
 ];
 
 self.addEventListener('install', (event) => {
