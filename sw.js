@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pelvic-balance-pwa-v8';
+const CACHE_NAME = 'pelvic-balance-pwa-v9';
 const APP_SHELL = [
   './',
   './index.html',

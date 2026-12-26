@@ -724,8 +724,22 @@
                 .join('')}
             </div>
           </div>
-          <button type="button" class="text-toggle-btn" id="toggle-micro-details">
-            ${microDetailsOpen ? '收合微重設動作、影片與計時器 ▲' : '展開辦公室 3 步驟、靠牆示範影片與 30 秒計時器 ▼'}
+          <div class="timer-bar micro-timer-bar">
+            <div class="timer-readout">
+              <span class="timer-label ${mrIsPrep ? 'is-prep' : ''}" data-timer-label="${mrTimerId}" data-default-label="單側伸展計時">${mrLabelText}</span>
+              <span class="timer-clock ${mrClockCls}" data-timer-clock="${mrTimerId}">${mrClockText}</span>
+            </div>
+            <div class="timer-controls">
+              <button type="button" class="btn-sm primary" data-timer-toggle="${mrTimerId}" data-timer-default="${routine.microReset.timerSeconds}">${mrBtnText}</button>
+              <button type="button" class="btn-sm" data-timer-reset="${mrTimerId}" data-timer-default="${routine.microReset.timerSeconds}">重設</button>
+            </div>
+            <div class="timer-progress-line ${mrIsPrep ? 'is-prep' : ''}" data-timer-progress="${mrTimerId}" style="width:${mrPct}%"></div>
+          </div>
+          <button type="button" class="collapse-icon-btn micro-toggle-btn ${microDetailsOpen ? 'is-collapse-state' : 'is-expand-cta'}" id="toggle-micro-details" aria-expanded="${String(microDetailsOpen)}">
+            <span class="collapse-btn-text">${microDetailsOpen ? '收起步驟與示範影片' : '展開辦公室 3 步驟與靠牆示範影片'}</span>
+            <svg class="collapse-chevron" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="5 8 10 13 15 8"></polyline>
+            </svg>
           </button>
           ${
             microDetailsOpen
@@ -745,17 +759,6 @@
                       : ''
                   }
                   <ol>${routine.microReset.steps.map((s) => `<li>${escapeHTML(s)}</li>`).join('')}</ol>
-                  <div class="timer-bar" style="margin-bottom:0;">
-                    <div class="timer-readout">
-                      <span class="timer-label ${mrIsPrep ? 'is-prep' : ''}" data-timer-label="${mrTimerId}" data-default-label="單側伸展計時">${mrLabelText}</span>
-                      <span class="timer-clock ${mrClockCls}" data-timer-clock="${mrTimerId}">${mrClockText}</span>
-                    </div>
-                    <div class="timer-controls">
-                      <button type="button" class="btn-sm primary" data-timer-toggle="${mrTimerId}" data-timer-default="${routine.microReset.timerSeconds}">${mrBtnText}</button>
-                      <button type="button" class="btn-sm" data-timer-reset="${mrTimerId}" data-timer-default="${routine.microReset.timerSeconds}">重設</button>
-                    </div>
-                    <div class="timer-progress-line ${mrIsPrep ? 'is-prep' : ''}" data-timer-progress="${mrTimerId}" style="width:${mrPct}%"></div>
-                  </div>
                   ${mrVideoHtml}
                 </div>`
               : ''
@@ -838,10 +841,28 @@
                 <button type="button" class="complete-btn ${isDone ? 'is-done' : ''}" data-toggle-done="${escapeHTML(ex.id)}" data-routine="${escapeHTML(routineId)}">
                   <span>${isDone ? '✓ 已完成' : '標記完成'}</span>
                 </button>
-                <button type="button" class="collapse-icon-btn" data-toggle-collapse="${escapeHTML(ex.id)}" aria-expanded="${String(!isCollapsed)}" aria-label="${isCollapsed ? '展開動作詳情' : '收合動作詳情'}" title="${isCollapsed ? '展開詳情' : '收合卡片'}">
-                  ${isCollapsed ? '▼' : '▲'}
+                <button type="button" class="collapse-icon-btn ${isCollapsed ? 'is-expand-cta' : 'is-collapse-state'}" data-toggle-collapse="${escapeHTML(ex.id)}" aria-expanded="${String(!isCollapsed)}" aria-label="${isCollapsed ? '展開動作步驟與教學影片' : '收起動作步驟與教學影片'}" title="${isCollapsed ? '展開詳情' : '收起卡片'}">
+                  <span class="collapse-btn-text">${isCollapsed ? '展開詳情' : '收起'}</span>
+                  <svg class="collapse-chevron" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="5 8 10 13 15 8"></polyline>
+                  </svg>
                 </button>
               </div>
+            </div>
+
+            <div class="timer-bar">
+              <div class="timer-readout">
+                <span class="timer-label ${isPrep ? 'is-prep' : ''}" data-timer-label="${timerId}" data-default-label="動作計時">${timerLabelText}</span>
+                <span class="timer-clock ${timerClockCls}" data-timer-clock="${timerId}">${timerClockText}</span>
+              </div>
+              <div class="timer-controls">
+                <button type="button" class="btn-sm primary" data-timer-toggle="${timerId}" data-timer-default="${ex.timerSeconds}">
+                  ${timerBtnText}
+                </button>
+                <button type="button" class="btn-sm" data-timer-add="${timerId}" data-timer-default="${ex.timerSeconds}">+15s</button>
+                <button type="button" class="btn-sm" data-timer-reset="${timerId}" data-timer-default="${ex.timerSeconds}">重設</button>
+              </div>
+              <div class="timer-progress-line ${isPrep ? 'is-prep' : ''}" data-timer-progress="${timerId}" style="width:${timerPct}%"></div>
             </div>
 
             <div class="ex-body">
@@ -853,21 +874,6 @@
               <ol class="ex-steps">
                 ${ex.steps.map((step) => `<li>${escapeHTML(step)}</li>`).join('')}
               </ol>
-
-              <div class="timer-bar">
-                <div class="timer-readout">
-                  <span class="timer-label ${isPrep ? 'is-prep' : ''}" data-timer-label="${timerId}" data-default-label="動作計時">${timerLabelText}</span>
-                  <span class="timer-clock ${timerClockCls}" data-timer-clock="${timerId}">${timerClockText}</span>
-                </div>
-                <div class="timer-controls">
-                  <button type="button" class="btn-sm primary" data-timer-toggle="${timerId}" data-timer-default="${ex.timerSeconds}">
-                    ${timerBtnText}
-                  </button>
-                  <button type="button" class="btn-sm" data-timer-add="${timerId}" data-timer-default="${ex.timerSeconds}">+15s</button>
-                  <button type="button" class="btn-sm" data-timer-reset="${timerId}" data-timer-default="${ex.timerSeconds}">重設</button>
-                </div>
-                <div class="timer-progress-line ${isPrep ? 'is-prep' : ''}" data-timer-progress="${timerId}" style="width:${timerPct}%"></div>
-              </div>
 
               <div class="video-section">
                 <div class="video-header-row">
@@ -1171,7 +1177,7 @@
       return;
     }
 
-    if (e.target.id === 'toggle-micro-details') {
+    if (e.target.closest('#toggle-micro-details')) {
       microDetailsOpen = !microDetailsOpen;
       render();
       return;

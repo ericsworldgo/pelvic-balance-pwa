@@ -540,7 +540,20 @@ body[data-theme="bedtime"] .micro-dot-btn.done {
 }
 
 .exercise-card.is-collapsed .ex-header {
+  margin-bottom: 12px;
+}
+
+.exercise-card.is-collapsed .timer-bar {
   margin-bottom: 0;
+}
+
+.micro-timer-bar {
+  margin-top: 12px;
+  margin-bottom: 10px;
+}
+
+.micro-toggle-btn {
+  margin-top: 2px;
 }
 
 .ex-header {
@@ -615,28 +628,86 @@ body[data-theme="bedtime"] .micro-dot-btn.done {
 .ex-header-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .collapse-icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
-  color: var(--ink-secondary);
-  font-size: 0.78rem;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
+  padding: 7px 13px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
   transition: var(--transition);
 }
 
-.collapse-icon-btn:hover {
+.collapse-icon-btn.is-expand-cta {
+  background: #FCECE2;
+  border: 1.5px solid #C96A3B;
+  color: #8A3918;
+  box-shadow: 0 2px 8px rgba(201, 106, 59, 0.16);
+}
+
+.collapse-icon-btn.is-expand-cta:hover {
+  background: #F9DFCF;
+  border-color: #B2562A;
+  transform: translateY(-1px);
+}
+
+body[data-theme="bedtime"] .collapse-icon-btn.is-expand-cta {
+  background: rgba(217, 167, 115, 0.22);
+  border-color: #D9A773;
+  color: #F7D9B4;
+  box-shadow: 0 2px 10px rgba(217, 167, 115, 0.15);
+}
+
+body[data-theme="bedtime"] .collapse-icon-btn.is-expand-cta:hover {
+  background: rgba(217, 167, 115, 0.32);
+}
+
+.collapse-icon-btn.is-collapse-state {
+  background: var(--accent-soft);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 48%, transparent);
+  color: var(--accent-ink);
+}
+
+.collapse-icon-btn.is-collapse-state:hover {
   border-color: var(--accent);
-  color: var(--ink);
+}
+
+.collapse-chevron {
+  flex-shrink: 0;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.collapse-icon-btn.is-collapse-state .collapse-chevron {
+  transform: rotate(180deg);
+}
+
+@keyframes chevron-nudge {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+.collapse-icon-btn.is-expand-cta .collapse-chevron {
+  animation: chevron-nudge 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapse-icon-btn.is-expand-cta .collapse-chevron {
+    animation: none;
+  }
 }
 
 .complete-btn {
@@ -1621,6 +1692,7 @@ body[data-theme="bedtime"] #lightbox-img {
   .ex-header-actions {
     width: 100%;
     justify-content: space-between;
+    gap: 8px;
   }
 
   .day-checks-grid {
