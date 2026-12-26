@@ -377,6 +377,12 @@ button:active:not(:disabled) {
   opacity: 0.85;
 }
 
+.jump-chip.toggle-all-chip {
+  border-color: var(--border-strong);
+  color: var(--ink);
+  background: var(--surface-subtle);
+}
+
 /* Micro-Reset Strip (Daytime) */
 .micro-reset-card {
   background: var(--surface);
@@ -522,6 +528,8 @@ body[data-theme="bedtime"] .micro-dot-btn.done {
   gap: 12px;
   min-width: 0;
   flex: 1;
+  cursor: pointer;
+  user-select: none;
 }
 
 .ex-num {

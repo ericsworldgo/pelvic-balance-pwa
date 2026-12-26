@@ -34,7 +34,7 @@
   let state = loadState();
   let activeTab = 'daytime';
   let microDetailsOpen = false;
-  let collapsedCards = {}; // exerciseId -> boolean
+  let expandedCards = {}; // exerciseId -> boolean (default collapsed)
   let activeVideoIndex = {}; // exerciseId -> index
   let loadedVideos = {}; // `${exerciseId}:${index}` -> true
   let timers = {}; // timerId -> { remaining, initial, intervalId }
@@ -337,8 +337,13 @@
           </div>`
         : '';
 
+    const allExpanded = routine.exercises.every((ex) => Boolean(expandedCards[ex.id]));
+
     const jumpStripHtml = `
       <nav class="jump-strip" aria-label="動作快速跳轉">
+        <button type="button" class="jump-chip toggle-all-chip" data-toggle-all="${escapeHTML(routineId)}">
+          <span>${allExpanded ? '▲ 全部收起' : '▼ 展開全部'}</span>
+        </button>
         ${routine.exercises
           .map((ex) => {
             const isDone = doneList.includes(ex.id);
@@ -417,7 +422,7 @@
     const exercisesHtml = routine.exercises
       .map((ex) => {
         const isDone = doneList.includes(ex.id);
-        const isCollapsed = Boolean(collapsedCards[ex.id]);
+        const isCollapsed = !expandedCards[ex.id];
         const vIdx = activeVideoIndex[ex.id] || 0;
         const timerId = `ex-${ex.id}`;
         const tState = timers[timerId];
@@ -442,7 +447,7 @@
         return `
           <article class="exercise-card ${isDone ? 'completed' : ''} ${isCollapsed ? 'is-collapsed' : ''}" id="card-${escapeHTML(ex.id)}">
             <div class="ex-header">
-              <div class="ex-title-group">
+              <div class="ex-title-group" data-toggle-collapse="${escapeHTML(ex.id)}">
                 <div class="ex-num">${ex.order}</div>
                 <div class="ex-names">
                   <h3>${escapeHTML(ex.name)}</h3>
@@ -458,7 +463,7 @@
                 <button type="button" class="complete-btn ${isDone ? 'is-done' : ''}" data-toggle-done="${escapeHTML(ex.id)}" data-routine="${escapeHTML(routineId)}">
                   <span>${isDone ? '✓ 已完成' : '標記完成'}</span>
                 </button>
-                <button type="button" class="collapse-icon-btn" data-toggle-collapse="${escapeHTML(ex.id)}" aria-label="${isCollapsed ? '展開動作詳情' : '收合動作詳情'}" title="${isCollapsed ? '展開詳情' : '收合卡片'}">
+                <button type="button" class="collapse-icon-btn" data-toggle-collapse="${escapeHTML(ex.id)}" aria-expanded="${String(!isCollapsed)}" aria-label="${isCollapsed ? '展開動作詳情' : '收合動作詳情'}" title="${isCollapsed ? '展開詳情' : '收合卡片'}">
                   ${isCollapsed ? '▼' : '▲'}
                 </button>
               </div>
@@ -697,8 +702,8 @@
       const target = document.getElementById(jumpBtn.dataset.jumpTo);
       if (target) {
         const exId = jumpBtn.dataset.jumpTo.replace(/^card-/, '');
-        if (collapsedCards[exId]) {
-          collapsedCards[exId] = false;
+        if (!expandedCards[exId]) {
+          expandedCards[exId] = true;
           render();
           const refreshed = document.getElementById(jumpBtn.dataset.jumpTo);
           if (refreshed) refreshed.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -709,10 +714,24 @@
       return;
     }
 
+    const toggleAllBtn = e.target.closest('[data-toggle-all]');
+    if (toggleAllBtn) {
+      const rId = toggleAllBtn.dataset.toggleAll;
+      const r = DATA.routines[rId];
+      if (r) {
+        const allExp = r.exercises.every((ex) => Boolean(expandedCards[ex.id]));
+        r.exercises.forEach((ex) => {
+          expandedCards[ex.id] = !allExp;
+        });
+        render();
+      }
+      return;
+    }
+
     const collapseBtn = e.target.closest('[data-toggle-collapse]');
     if (collapseBtn) {
       const exId = collapseBtn.dataset.toggleCollapse;
-      collapsedCards[exId] = !collapsedCards[exId];
+      expandedCards[exId] = !expandedCards[exId];
       render();
       return;
     }
