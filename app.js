@@ -34,7 +34,15 @@
   let state = loadState();
   let activeTab = 'daytime';
   let microDetailsOpen = false;
-  let expandedCards = {}; // exerciseId -> boolean (default collapsed)
+  let expandedCards = {}; // exerciseId -> boolean (reset to first card expanded on load/tab switch)
+
+  function resetExpandedForTab(tab) {
+    expandedCards = {};
+    const routine = DATA.routines[tab];
+    if (routine && routine.exercises && routine.exercises.length > 0) {
+      expandedCards[routine.exercises[0].id] = true;
+    }
+  }
   let activeVideoIndex = {}; // exerciseId -> index
   let loadedVideos = {}; // `${exerciseId}:${index}` -> true
   let timers = {}; // timerId -> { remaining, initial, intervalId }
@@ -770,9 +778,14 @@
 
     const tabBtn = e.target.closest('.tab-btn');
     if (tabBtn) {
-      stopAllTimers();
-      activeTab = tabBtn.dataset.tab;
-      render();
+      const nextTab = tabBtn.dataset.tab;
+      if (nextTab !== activeTab) {
+        stopAllTimers();
+        activeTab = nextTab;
+        microDetailsOpen = false;
+        resetExpandedForTab(activeTab);
+        render();
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -945,5 +958,6 @@
     });
   }
 
+  resetExpandedForTab(activeTab);
   render();
 })();
