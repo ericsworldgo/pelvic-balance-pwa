@@ -1,0 +1,31 @@
+{
+  "name": "骨盆平衡日誌｜日間與睡前運動課表",
+  "short_name": "骨盆平衡",
+  "description": "專為骨盆前傾與久坐下背痠痛設計的每日日間護腰與睡前床上運動 PWA，含教學影片、動作計時器與每週打卡追蹤。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F7F5F0",
+  "theme_color": "#3A6B5C",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
