@@ -54,6 +54,7 @@ window.PELVIC_DATA = {
         {
           id: 'cat-cow',
           order: 1,
+          image: './images/cat-cow.webp',
           svgIcon: 'cat-cow',
           category: '脊椎動態熱身',
           name: '貓牛式脊椎分節',
@@ -180,6 +181,7 @@ window.PELVIC_DATA = {
         {
           id: 'pri-90-90-hip-lift',
           order: 4,
+          image: './images/pri-90-90-hip-lift.webp',
           svgIcon: 'hip-lift',
           category: '骨盆復位啟動',
           name: '90/90 靠牆腿後側骨盆後傾',
@@ -284,6 +286,7 @@ window.PELVIC_DATA = {
         {
           id: 'cook-hip-lift',
           order: 7,
+          image: './images/cook-hip-lift.webp',
           svgIcon: 'cook-bridge',
           category: '單側臀肌強化',
           name: '庫克橋式／抱膝單腳臀橋',
@@ -320,6 +323,7 @@ window.PELVIC_DATA = {
         {
           id: 'clamshell',
           order: 8,
+          image: './images/clamshell.webp',
           svgIcon: 'clamshell',
           category: '側向骨盆穩定',
           name: '蚌殼式',
@@ -390,6 +394,7 @@ window.PELVIC_DATA = {
         {
           id: 'hip-hinge',
           order: 10,
+          image: './images/hip-hinge.webp',
           svgIcon: 'hip-hinge',
           category: '日常動作整合',
           name: '徒手髖關節絞鏈',
@@ -514,6 +519,7 @@ window.PELVIC_DATA = {
         {
           id: 'lower-trunk-rotation',
           order: 2,
+          image: './images/lower-trunk-rotation.webp',
           svgIcon: 'trunk-rotation',
           category: '腰椎溫和旋轉',
           name: '仰臥雙膝雨刷式',
@@ -593,6 +599,7 @@ window.PELVIC_DATA = {
         {
           id: 'single-knee-hip-release',
           order: 4,
+          image: './images/single-knee-hip-release.webp',
           svgIcon: 'single-knee',
           category: '床上髖屈肌放鬆',
           name: '床上單腳抱胸／床邊髖屈肌伸展',
@@ -629,6 +636,7 @@ window.PELVIC_DATA = {
         {
           id: 'figure-4-stretch',
           order: 5,
+          image: './images/figure-4-stretch.webp',
           svgIcon: 'figure-4',
           category: '深層臀肌放鬆',
           name: '仰臥 4 字伸展／梨狀肌伸展',
@@ -665,6 +673,7 @@ window.PELVIC_DATA = {
         {
           id: 'bed-glute-bridge',
           order: 6,
+          image: './images/bed-glute-bridge.webp',
           svgIcon: 'glute-bridge',
           category: '溫和喚醒臀肌',
           name: '床上慢速捲動臀橋',
@@ -708,6 +717,7 @@ window.PELVIC_DATA = {
         {
           id: 'diaphragmatic-breathing',
           order: 7,
+          image: './images/diaphragmatic-breathing.webp',
           svgIcon: 'breathing',
           category: '肋骨歸位助眠',
           name: '90/90 橫膈膜腹式呼吸',
